@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HVAC Field Manual — Interactive 4-Stage Cutaway Course</title>
+  <style>
+    :root {
+      --bg: #f6efe0;
+      --paper: #fcf8ee;
+      --ink: #26231f;
+      --muted: #6c6458;
+      --line: #d6cbb5;
+      --accent: #b83b28;
+      --accent-soft: #f1dcd7;
+      --hot: #d63229;
+      --warm: #d97706;
+      --cold: #4a4fd6;
+      --metal: #cfd5dc;
+      --metal-light: #e7ecf1;
+      --metal-dark: #515a66;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-bottom: 2px solid var(--ink);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    header span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+      gap: 14px;
+      flex: 1;
+      min-height: 500px;
+    }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .stage-card, .info-card {
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .stage-viewport {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      background-image: radial-gradient(#dfd5c0 1px, transparent 1px);
+      background-size: 18px 18px;
+      min-height: 370px;
+    }
+
+    #stage-svg {
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      transition: transform 0.18s ease;
+      transform-origin: center center;
+    }
+
+    .stage-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 4px;
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .stage-controls button {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      width: 30px;
+      height: 28px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stage-controls button:hover { background: var(--accent-soft); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tab-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.9rem;
+      line-height: 1.48;
+      overflow-y: auto;
+    }
+
+    .tab-body ul, .tab-body ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-panel {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .mini-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .mini-step {
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      border-radius: 8px;
+      padding: 7px 5px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--ink);
+    }
+
+    .mini-step.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .swatch {
+      height: 0;
+      border-top: 4px solid var(--ink);
+      margin: 3px 4px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .stage-note {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .mode-switch button {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1.5px solid var(--line);
+      background: var(--bg);
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .mode-switch button.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .readout-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .info-footer {
+      border-top: 1px solid var(--line);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .nav-arrows button {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      width: 28px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .strip-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .folder-tab {
+      align-self: flex-start;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .lesson-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 0 10px 10px 10px;
+      padding: 10px;
+    }
+
+    .lesson-card {
+      min-width: 175px;
+      border: 1.5px solid var(--line);
+      background: var(--bg);
+      border-radius: 9px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .lesson-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .lesson-num {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .lesson-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .lesson-meta {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .flow-anim {
+      animation: flowDash 1.05s linear infinite;
+    }
+
+    .spin-rotor {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 2.2s linear infinite;
+    }
+
+    .pill rect {
+      fill: #fcf8ee;
+      stroke: #26231f;
+      stroke-width: 1.2;
+      rx: 4;
+    }
+
+    .pill text {
+      font-size: 9px;
+      font-weight: 800;
+      fill: #26231f;
+      text-anchor: middle;
+      letter-spacing: 0.03em;
+    }
+
+    .zone-title {
+      font-size: 10px;
+      font-weight: 800;
+      fill: #6c6458;
+      letter-spacing: 0.07em;
+      text-anchor: middle;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HVAC Field Manual</h1>
+    <span>Interactive 4-Stage Cutaway Course · Free GitHub Pages Edition</span>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-card">
+      <div class="stage-viewport">
+        <svg id="stage-svg" viewBox="0 0 680 390" aria-label="HVAC cutaway diagram"></svg>
+      </div>
+      <div class="stage-controls">
+        <button id="play-btn" title="Play / Pause stages">II</button>
+        <button id="zoom-in" title="Zoom in">+</button>
+        <button id="zoom-out" title="Zoom out">−</button>
+        <button id="zoom-reset" title="Reset zoom">↺</button>
+      </div>
+    </section>
+
+    <aside class="info-card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="parts">Key parts</button>
+        <button class="tab-btn" data-tab="steps">Steps</button>
+        <button class="tab-btn" data-tab="controls">Controls</button>
+      </div>
+      <div class="tab-body" id="tab-body"></div>
+      <div class="info-footer">
+        <span id="lesson-counter">HVAC SYSTEMS &gt; LESSON 1 OF 7</span>
+        <div class="nav-arrows">
+          <button id="prev-lesson" title="Previous lesson">←</button>
+          <button id="next-lesson" title="Next lesson">→</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="strip-wrap">
+    <div class="folder-tab">HVAC Systems</div>
+    <div class="lesson-strip" id="lesson-strip"></div>
+  </section>
+
+  <script>
+    const lessons = [
+      {
+        id: "ref-cycle",
+        title: "Refrigeration Cycle",
+        partsCount: "4 main parts",
+        overview: "Heat moves clockwise from the indoor air handler to the outdoor AC unit in four repeating beats. Dashed lines represent vapor; solid lines represent liquid.",
+        parts: [
+          "Compressor — squeezes low-pressure vapor into hot high-pressure vapor.",
+          "Condenser (outdoor AC unit) — rejects heat via the outdoor fan, condensing vapor into hot high-pressure liquid.",
+          "Expansion valve — drops pressure so liquid turns cold and low-pressure.",
+          "Evaporator (indoor air handler) — absorbs indoor heat via the indoor fan, boiling liquid back into low-pressure vapor."
+        ],
+        stages: [
+          { name: "1 Compression", sub: "vapor → hot", color: "#d63229", dashed: true, note: "Compressor discharges hot high-pressure vapor (dashed red) clockwise to the condenser." },
+          { name: "2 Condensation", sub: "reject heat", color: "#d63229", dashed: false, note: "Outdoor fan pulls heat out; vapor condenses into hot high-pressure liquid (solid red)." },
+          { name: "3 Expansion", sub: "drop pressure", color: "#4a4fd6", dashed: false, note: "Expansion valve lowers pressure to cold low-pressure liquid (solid purple-blue)." },
+          { name: "4 Evaporation", sub: "absorb heat", color: "#4a4fd6", dashed: true, note: "Indoor fan blows warm room air over the coil; refrigerant boils to low-pressure vapor (dashed purple-blue)." }
+        ],
+        mode: "air",
+        defaults: { flow: 1200, dt: 20 }
+      },
+      {
+        id: "boiler",
+        title: "Hydronic Boiler",
+        partsCount: "4 main parts",
+        overview: "A fire-tube boiler burns fuel inside submerged tubes surrounded by closed-loop building water, pumping hot supply water out and bringing cooler return water back.",
+        parts: [
+          "Burner & blower — mixes fuel gas and combustion air into the furnace tube.",
+          "Fire-tube passes — route hot combustion gases through the water drum toward the flue stack.",
+          "Hot water supply (HWS) — leaves the top header to feed AHUs and VAV reheat coils.",
+          "Return circulator pump (HWR) — pushes cooler loop water back into the bottom shell."
+        ],
+        stages: [
+          { name: "1 Fuel & Air", sub: "burner mix", color: "#d97706", dashed: true, note: "Combustion blower and gas valve feed a controlled mixture into the burner head." },
+          { name: "2 Fire Tubes", sub: "flue heat", color: "#d63229", dashed: true, note: "Hot combustion gas travels through submerged fire tubes and exits up the flue stack." },
+          { name: "3 HWS Out", sub: "hot liquid", color: "#d63229", dashed: false, note: "Heated loop water leaves the top supply header (solid red)." },
+          { name: "4 HWR Return", sub: "cool liquid", color: "#4a4fd6", dashed: false, note: "Circulator pump returns cooler building water into the bottom of the drum (solid purple-blue)." }
+        ],
+        mode: "water",
+        defaults: { flow: 40, dt: 20 }
+      },
+      {
+        id: "chiller",
+        title: "Water-Cooled Chiller",
+        partsCount: "4 main parts",
+        overview: "A chiller couples a clockwise refrigerant loop between two shell-and-tube vessels: the upper condenser rejects heat to the cooling tower while the lower evaporator chills building water.",
+        parts: [
+          "Centrifugal compressor — boosts low-pressure suction vapor to hot high-pressure discharge vapor.",
+          "Condenser shell (top) — condenses refrigerant as tower water absorbs heat (CWR in, CWS out).",
+          "Metering orifice — drops high-pressure liquid refrigerant down to evaporator pressure.",
+          "Evaporator shell (bottom) — boils cold refrigerant to chill building water (CHWR in, CHWS out)."
+        ],
+        stages: [
+          { name: "1 Compress", sub: "hot vapor", color: "#d63229", dashed: true, note: "Compressor lifts suction vapor and discharges hot high-pressure vapor into the upper condenser shell." },
+          { name: "2 Condense", sub: "to tower", color: "#d63229", dashed: false, note: "Condenser water tubes carry heat away to the tower as refrigerant turns to liquid." },
+          { name: "3 Expand", sub: "cold liquid", color: "#4a4fd6", dashed: false, note: "Metering valve drops liquid pressure and temperature before entering the lower evaporator shell." },
+          { name: "4 Chill CHW", sub: "suction vapor", color: "#4a4fd6", dashed: true, note: "Building water cools across the tube bundle as refrigerant boils back to the compressor." }
+        ],
+        mode: "water",
+        defaults: { flow: 120, dt: 10 }
+      },
+      {
+        id: "tower",
+        title: "Cooling Tower",
+        partsCount: "4 main parts",
+        overview: "Warm condenser water sprays over corrugated fill while a top induced-draft fan pulls outdoor air upward through side louvers, cooling water toward the outdoor wet-bulb temperature.",
+        parts: [
+          "Spray header & nozzles — distribute warm condenser return water evenly across the tower.",
+          "Corrugated fill pack — spreads water into thin films to maximize air-water contact.",
+          "Induced-draft axial fan — pulls outdoor air in through louvers and exhausts warm moist vapor out the stack.",
+          "Cold water basin — collects cooled water at the bottom to pump back to the chiller condenser."
+        ],
+        stages: [
+          { name: "1 Spray In", sub: "warm CWR", color: "#d63229", dashed: false, note: "Warm condenser water from the chiller enters the top spray manifold." },
+          { name: "2 Wet Fill", sub: "film cascade", color: "#d97706", dashed: false, note: "Droplets trickle down the angled fill sheets, exposing maximum surface area." },
+          { name: "3 Fan Draft", sub: "evaporate", color: "#4a4fd6", dashed: true, note: "Side louvers admit outdoor air; the top fan rejects warm moist air upward." },
+          { name: "4 Basin Out", sub: "cool CWS", color: "#4a4fd6", dashed: false, note: "Cooled sump water leaves the basin and returns to the chiller." }
+        ],
+        mode: "water",
+        defaults: { flow: 150, dt: 10 }
+      },
+      {
+        id: "ahu",
+        title: "Air Handling Unit",
+        partsCount: "4 main parts",
+        overview: "An AHU blends outdoor ventilation air and building return air through linked dampers, cleans it with pleated filters, conditions it across finned coils, and delivers it with a supply fan.",
+        parts: [
+          "Mixing box dampers — linked outside (OA), return (RA), and exhaust (EA) blades.",
+          "Pleated filter bank — traps dust before air reaches wet cooling coil fins.",
+          "Cooling / heating coils — transfer sensible and latent heat between water and air.",
+          "Supply fan — centrifugal wheel driven by a VFD to hold trunk duct static pressure."
+        ],
+        stages: [
+          { name: "1 Mix Box", sub: "OA + RA", color: "#d97706", dashed: true, note: "Linked dampers balance minimum fresh air or economizer free cooling against return air." },
+          { name: "2 Filters", sub: "clean air", color: "#6c6458", dashed: true, note: "Mixed air passes through the angled pleated filter rack." },
+          { name: "3 Coils", sub: "cool / heat", color: "#4a4fd6", dashed: true, note: "Chilled or hot water coils condition air (condensate drains below the cooling coil)." },
+          { name: "4 Supply Fan", sub: "trunk duct", color: "#4a4fd6", dashed: true, note: "Centrifugal blower pushes conditioned air into the building supply trunk." }
+        ],
+        mode: "air",
+        defaults: { flow: 4000, dt: 22 }
+      },
+      {
+        id: "vav",
+        title: "VAV Box w/ Reheat",
+        partsCount: "4 main parts",
+        overview: "A single-duct VAV terminal reads incoming duct velocity with a pitot pickup, throttles its damper down as the room cools, and activates its reheat coil at minimum airflow when heat is needed.",
+        parts: [
+          "Pitot airflow pickup — cross-tube sensor feeding differential pressure to the DDC controller.",
+          "Modulating damper — single round blade adjusting primary airflow between min and max CFM.",
+          "Hot-water / electric reheat coil — warms minimum ventilation air during heating mode.",
+          "Zone discharge — transitions tempered air out to room ceiling diffusers."
+        ],
+        stages: [
+          { name: "1 Pitot Ring", sub: "sense CFM", color: "#4a4fd6", dashed: true, note: "Velocity pressure across the inlet pickup reports live primary airflow." },
+          { name: "2 Damper", sub: "modulate", color: "#4a4fd6", dashed: true, note: "Actuator rotates the damper blade toward minimum CFM as cooling demand drops." },
+          { name: "3 Reheat Coil", sub: "trim heat", color: "#d63229", dashed: true, note: "At minimum airflow, the reheat valve opens to warm supply air." },
+          { name: "4 Diffuser", sub: "to zone", color: "#d97706", dashed: true, note: "Tempered air discharges smoothly into the occupied space." }
+        ],
+        mode: "air",
+        defaults: { flow: 650, dt: 18 }
+      },
+      {
+        id: "fpb",
+        title: "Fan-Powered Box (P / S)",
+        partsCount: "4 main parts",
+        overview: "Fan-powered boxes reclaim warm ceiling plenum air: Parallel boxes run the plenum fan only on a heating call, while Series boxes run the fan continuously whenever the zone is occupied.",
+        parts: [
+          "Primary damper — meters cold AHU air into the box.",
+          "Ceiling plenum inlet — pulls warm return air from above the ceiling grid.",
+          "Box blower wheel — side-branch intermittent fan (Parallel) or inline constant-volume fan (Series).",
+          "Discharge reheat coil — trims final supply temperature when plenum heat isn't enough."
+        ],
+        stages: [
+          { name: "1 Primary", sub: "cold AHU", color: "#4a4fd6", dashed: true, note: "Cold primary air enters from the central AHU trunk." },
+          { name: "2 Plenum Fan", sub: "P vs S", color: "#d97706", dashed: true, note: "Parallel cycles on for heating; Series runs continuously while occupied." },
+          { name: "3 Blend", sub: "mix plenum", color: "#d97706", dashed: true, note: "Warm ceiling plenum air mixes with primary air to cut reheat energy." },
+          { name: "4 Discharge", sub: "to zone", color: "#d63229", dashed: true, note: "Optional reheat coil adds final heat before entering the room duct." }
+        ],
+        mode: "air",
+        defaults: { flow: 900, dt: 16 }
+      }
+    ];
+
+    let activeLesson = Math.max(0, Math.min(lessons.length - 1, Number(location.hash.replace("#", "")) - 1 || 0));
+    let activeTab = "overview";
+    let activeStage = 0;
+    let playing = true;
+    let zoom = 1;
+    let fpbMode = "parallel";
+    let flowVal = lessons[activeLesson].defaults.flow;
+    let dtVal = lessons[activeLesson].defaults.dt;
+
+    const svgEl = document.getElementById("stage-svg");
+    const tabBody = document.getElementById("tab-body");
+    const stripEl = document.getElementById("lesson-strip");
+    const counterEl = document.getElementById("lesson-counter");
+    const playBtn = document.getElementById("play-btn");
+
+    function pill(x, y, label) {
+      const w = Math.max(76, label.length * 6.1 + 16);
+      return `<g class="pill" transform="translate(${x}, ${y})">
+        <rect x="${-w / 2}" y="-11" width="${w}" height="22"></rect>
+        <text y="3.5">${label}</text>
+      </g>`;
+    }
+
+    function fanWheel(cx, cy, r, blades = 4) {
+      let b = "";
+      for (let i = 0; i < blades; i++) {
+        const ang = (360 / blades) * i;
+        b += `<ellipse cx="0" cy="${-r * 0.48}" rx="${r * 0.22}" ry="${r * 0.42}" fill="#8b95a2" stroke="#26231f" stroke-width="1.2" transform="rotate(${ang})" />`;
+      }
+      return `<g transform="translate(${cx}, ${cy})">
+        <circle r="${r}" fill="#e7ecf1" stroke="#26231f" stroke-width="1.5" />
+        <g class="spin-rotor">${b}<circle r="${r * 0.18}" fill="#26231f" /></g>
+      </g>`;
+    }
+
+    function coilFins(x, y, w, h, strokeColor, rows = 4) {
+      let lines = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#e7ecf1" stroke="#26231f" stroke-width="1.5" />`;
+      for (let i = 1; i <= rows; i++) {
+        const yy = y + (h / (rows + 1)) * i;
+        lines += `<line x1="${x + 6}" y1="${yy}" x2="${x + w - 6}" y2="${yy}" stroke="${strokeColor}" stroke-width="2.4" stroke-linecap="round" />`;
+      }
+      for (let xx = x + 12; xx < x + w - 6; xx += 10) {
+        lines += `<line x1="${xx}" y1="${y + 3}" x2="${xx}" y2="${y + h - 3}" stroke="#9aa3af" stroke-width="0.9" />`;
+      }
+      return lines;
+    }
+
+    function pipePath(d, color, dashed, active) {
+      const sw = active ? 5.2 : 3.2;
+      const op = active ? 1 : 0.44;
+      const da = dashed ? 'stroke-dasharray="9 6"' : "";
+      const cls = dashed ? 'class="flow-anim"' : "";
+      return `<path ${cls} d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" ${da} opacity="${op}" stroke-linecap="round" stroke-linejoin="round" />`;
+    }
+
+    function renderStageSVG() {
+      const lesson = lessons[activeLesson];
+      const s = activeStage;
+
+      if (lesson.id === "ref-cycle") {
+        svgEl.innerHTML = `
+          <rect x="34" y="68" width="236" height="248" rx="10" fill="#efe6d3" stroke="#26231f" stroke-width="1.6" />
+          <text x="152" y="90" class="zone-title">INDOOR AIR HANDLER</text>
+          <rect x="410" y="68" width="236" height="248" rx="10" fill="#e9eef2" stroke="#26231f" stroke-width="1.6" />
+          <text x="528" y="90" class="zone-title">OUTDOOR AC UNIT</text>
+          <line x1="340" y1="78" x2="340" y2="305" stroke="#b6aa94" stroke-width="1.5" stroke-dasharray="5 5" />
+
+          ${coilFins(78, 128, 92, 134, "#4a4fd6", 5)}
+          ${fanWheel(218, 195, 28, 5)}
+          ${coilFins(510, 128, 92, 134, "#d63229", 5)}
+          ${fanWheel(462, 195, 28, 5)}
+
+          <circle cx="340" cy="64" r="24" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+          <circle cx="340" cy="64" r="10" fill="#8b95a2" stroke="#26231f" stroke-width="1.3" />
+          <polygon points="322,315 358,315 340,331" fill="#cfd5dc" stroke="#26231f" stroke-width="1.6" />
+          <polygon points="322,347 358,347 340,331" fill="#cfd5dc" stroke="#26231f" stroke-width="1.6" />
+
+          ${pipePath("M364 64 H556 V128", "#d63229", true, s === 0)}
+          ${pipePath("M556 262 V331 H358", "#d63229", false, s === 1)}
+          ${pipePath("M322 331 H124 V262", "#4a4fd6", false, s === 2)}
+          ${pipePath("M124 128 V64 H316", "#4a4fd6", true, s === 3)}
+
+          ${pill(340, 26, "1 COMPRESSOR")}
+          ${pill(556, 114, "2 CONDENSER")}
+          ${pill(462, 245, "OUTDOOR FAN")}
+          ${pill(340, 368, "3 EXPANSION VALVE")}
+          ${pill(124, 114, "4 EVAPORATOR")}
+          ${pill(218, 245, "INDOOR FAN")}
+        `;
+        return;
+      }
+
+      if (lesson.id === "boiler") {
+        svgEl.innerHTML = `
+          <rect x="200" y="96" width="280" height="202" rx="28" fill="#cfd5dc" stroke="#26231f" stroke-width="2" />
+          <rect x="216" y="112" width="248" height="170" rx="20" fill="#dbe6f5" stroke="#26231f" stroke-width="1.4" />
+          <rect x="525" y="42" width="38" height="130" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+          <path d="M464 150 H525" stroke="#515a66" stroke-width="24" />
+          <rect x="110" y="210" width="90" height="44" rx="6" fill="#515a66" stroke="#26231f" stroke-width="1.8" />
+          <polygon points="200,220 278,232 200,244" fill="${s === 0 || s === 1 ? "#f97316" : "#fb923c"}" stroke="#d63229" stroke-width="1.2" />
+          <rect x="216" y="198" width="248" height="18" rx="4" fill="#f3d6c8" stroke="#26231f" stroke-width="1.2" />
+          <rect x="216" y="160" width="248" height="16" rx="4" fill="#f3d6c8" stroke="#26231f" stroke-width="1.2" />
+          <rect x="216" y="126" width="248" height="16" rx="4" fill="#f3d6c8" stroke="#26231f" stroke-width="1.2" />
+
+          ${pipePath("M56 232 H110", "#d97706", true, s === 0)}
+          ${pipePath("M232 207 H452 V168 H232 V134 H544 V50", "#d63229", true, s === 1)}
+          ${pipePath("M340 96 V52 H624", "#d63229", false, s === 2)}
+          ${pipePath("M624 274 H480", "#4a4fd6", false, s === 3)}
+          <circle cx="556" cy="274" r="16" fill="#e7ecf1" stroke="#26231f" stroke-width="1.6" />
+
+          ${pill(125, 192, "1 BURNER & AIR")}
+          ${pill(340, 188, "2 FIRE TUBES")}
+          ${pill(544, 30, "FLUE STACK")}
+          ${pill(478, 52, "3 HWS OUT")}
+          ${pill(556, 308, "4 HWR PUMP")}
+        `;
+        return;
+      }
+
+      if (lesson.id === "chiller") {
+        svgEl.innerHTML = `
+          <rect x="150" y="96" width="380" height="86" rx="42" fill="#e6d6d2" stroke="#26231f" stroke-width="2" />
+          <text x="340" y="118" class="zone-title">CONDENSER SHELL</text>
+          <rect x="150" y="226" width="380" height="86" rx="42" fill="#d7dcf4" stroke="#26231f" stroke-width="2" />
+          <text x="340" y="248" class="zone-title">EVAPORATOR SHELL</text>
+
+          <line x1="176" y1="142" x2="504" y2="142" stroke="#991b1b" stroke-width="3" opacity="0.55" />
+          <line x1="176" y1="156" x2="504" y2="156" stroke="#991b1b" stroke-width="3" opacity="0.55" />
+          <line x1="176" y1="272" x2="504" y2="272" stroke="#312e81" stroke-width="3" opacity="0.55" />
+          <line x1="176" y1="286" x2="504" y2="286" stroke="#312e81" stroke-width="3" opacity="0.55" />
+
+          <rect x="292" y="34" width="96" height="44" rx="14" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+          <polygon points="558,195 588,195 573,208" fill="#cfd5dc" stroke="#26231f" stroke-width="1.5" />
+          <polygon points="558,221 588,221 573,208" fill="#cfd5dc" stroke="#26231f" stroke-width="1.5" />
+
+          ${pipePath("M340 78 V96", "#d63229", true, s === 0)}
+          ${pipePath("M530 148 H573 V195", "#d63229", false, s === 1)}
+          ${pipePath("M573 221 V274 H530", "#4a4fd6", false, s === 2)}
+          ${pipePath("M150 268 H102 V56 H292", "#4a4fd6", true, s === 3)}
+
+          ${pipePath("M64 138 H150", "#d97706", false, s === 1)}
+          ${pipePath("M64 158 H150", "#d63229", false, s === 1)}
+          ${pipePath("M64 268 H150", "#4a4fd6", false, s === 3)}
+          ${pipePath("M64 288 H150", "#1e3a8a", false, s === 3)}
+
+          ${pill(340, 22, "1 COMPRESSOR")}
+          ${pill(448, 86, "2 CONDENSER")}
+          ${pill(573, 342, "3 ORIFICE")}
+          ${pill(340, 332, "4 EVAPORATOR")}
+        `;
+        return;
+      }
+
+      if (lesson.id === "tower") {
+        let fillLines = "";
+        for (let y = 166; y <= 246; y += 16) {
+          fillLines += `<polyline points="205,${y} 235,${y + 8} 265,${y} 295,${y + 8} 325,${y} 355,${y + 8} 385,${y} 415,${y + 8} 445,${y} 475,${y}" fill="none" stroke="#6c6458" stroke-width="2" />`;
+        }
+        svgEl.innerHTML = `
+          <polygon points="268,38 412,38 430,86 250,86" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+          <rect x="186" y="86" width="308" height="248" rx="8" fill="#e7ecf1" stroke="#26231f" stroke-width="2" />
+          <rect x="192" y="280" width="296" height="48" rx="4" fill="#c7d2fe" stroke="#26231f" stroke-width="1.4" />
+          <line x1="214" y1="126" x2="466" y2="126" stroke="#d63229" stroke-width="5" stroke-linecap="round" />
+          ${fillLines}
+          ${fanWheel(340, 62, 22, 4)}
+
+          <line x1="176" y1="205" x2="198" y2="205" stroke="#26231f" stroke-width="3" />
+          <line x1="176" y1="225" x2="198" y2="225" stroke="#26231f" stroke-width="3" />
+          <line x1="482" y1="205" x2="504" y2="205" stroke="#26231f" stroke-width="3" />
+          <line x1="482" y1="225" x2="504" y2="225" stroke="#26231f" stroke-width="3" />
+
+          ${pipePath("M76 126 H214", "#d63229", false, s === 0)}
+          ${pipePath("M250 132 V276 M310 132 V276 M370 132 V276 M430 132 V276", "#d97706", true, s === 1)}
+          ${pipePath("M118 220 H190 M562 220 H490 M340 160 V22", "#4a4fd6", true, s === 2)}
+          ${pipePath("M488 308 H618", "#4a4fd6", false, s === 3)}
+
+          ${pill(128, 102, "1 SPRAY HEADER")}
+          ${pill(340, 266, "2 FILL MEDIA")}
+          ${pill(512, 58, "3 INDUCED FAN")}
+          ${pill(554, 334, "4 COLD BASIN OUT")}
+        `;
+        return;
+      }
+
+      if (lesson.id === "ahu") {
+        svgEl.innerHTML = `
+          <rect x="92" y="106" width="500" height="196" rx="8" fill="#e7ecf1" stroke="#26231f" stroke-width="2" />
+          <line x1="215" y1="106" x2="215" y2="302" stroke="#9aa3af" stroke-width="1.4" stroke-dasharray="4 4" />
+          <line x1="305" y1="106" x2="305" y2="302" stroke="#9aa3af" stroke-width="1.4" stroke-dasharray="4 4" />
+          <line x1="445" y1="106" x2="445" y2="302" stroke="#9aa3af" stroke-width="1.4" stroke-dasharray="4 4" />
+
+          <line x1="126" y1="128" x2="152" y2="156" stroke="#26231f" stroke-width="3.2" />
+          <line x1="126" y1="168" x2="152" y2="196" stroke="#26231f" stroke-width="3.2" />
+          <line x1="126" y1="226" x2="152" y2="254" stroke="#26231f" stroke-width="3.2" />
+
+          <polyline points="244,118 274,158 244,204 274,250 244,290" fill="none" stroke="#6c6458" stroke-width="4" />
+          ${coilFins(330, 128, 42, 152, "#4a4fd6", 5)}
+          ${coilFins(386, 128, 42, 152, "#d63229", 5)}
+          ${fanWheel(518, 204, 42, 6)}
+
+          ${pipePath("M36 144 H140 M36 244 H140", "#d97706", true, s === 0)}
+          ${pipePath("M186 204 H292", "#6c6458", true, s === 1)}
+          ${pipePath("M302 204 H440", "#4a4fd6", true, s === 2)}
+          ${pipePath("M558 204 H650", "#4a4fd6", true, s === 3)}
+
+          ${pill(152, 84, "1 MIXING DAMPERS")}
+          ${pill(260, 326, "2 FILTER BANK")}
+          ${pill(378, 84, "3 CHW / HW COILS")}
+          ${pill(518, 326, "4 SUPPLY FAN")}
+        `;
+        return;
+      }
+
+      if (lesson.id === "vav") {
+        svgEl.innerHTML = `
+          <rect x="64" y="148" width="146" height="94" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+          <rect x="210" y="118" width="235" height="154" rx="8" fill="#e7ecf1" stroke="#26231f" stroke-width="2" />
+          <rect x="445" y="132" width="110" height="126" rx="4" fill="#f3e6e2" stroke="#26231f" stroke-width="1.8" />
+          <polygon points="555,146 626,162 626,228 555,244" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+
+          <line x1="158" y1="154" x2="158" y2="236" stroke="#26231f" stroke-width="3" />
+          <rect x="140" y="92" width="38" height="24" rx="4" fill="#fcf8ee" stroke="#26231f" stroke-width="1.5" />
+          <line x1="158" y1="116" x2="158" y2="154" stroke="#26231f" stroke-width="1.4" stroke-dasharray="3 3" />
+
+          <line x1="258" y1="154" x2="314" y2="236" stroke="#26231f" stroke-width="5" stroke-linecap="round" />
+          <circle cx="286" cy="195" r="6" fill="#b83b28" />
+          ${coilFins(464, 146, 72, 98, "#d63229", 4)}
+
+          ${pipePath("M32 195 H196", "#4a4fd6", true, s === 0)}
+          ${pipePath("M212 195 H436", "#4a4fd6", true, s === 1)}
+          ${pipePath("M448 195 H552", "#d63229", true, s === 2)}
+          ${pipePath("M556 195 H654", "#d97706", true, s === 3)}
+
+          ${pill(158, 74, "1 PITOT PICKUP")}
+          ${pill(310, 96, "2 VAV DAMPER")}
+          ${pill(500, 108, "3 REHEAT COIL")}
+          ${pill(598, 274, "4 TO ZONE")}
+        `;
+        return;
+      }
+
+      const isParallel = fpbMode === "parallel";
+      svgEl.innerHTML = `
+        <rect x="64" y="160" width="124" height="84" fill="#cfd5dc" stroke="#26231f" stroke-width="1.8" />
+        <rect x="188" y="102" width="318" height="196" rx="10" fill="#e7ecf1" stroke="#26231f" stroke-width="2" />
+        <rect x="296" y="56" width="94" height="46" fill="#efe6d3" stroke="#26231f" stroke-width="1.6" />
+        <line x1="318" y1="90" x2="368" y2="74" stroke="#26231f" stroke-width="3.2" />
+        <line x1="214" y1="172" x2="250" y2="232" stroke="#26231f" stroke-width="4.5" stroke-linecap="round" />
+
+        ${isParallel
+          ? fanWheel(343, 140, 26, 5)
+          : fanWheel(402, 202, 32, 6)}
+        ${coilFins(454, 148, 38, 108, "#d63229", 4)}
+
+        ${pipePath("M30 202 H268", "#4a4fd6", true, s === 0)}
+        ${pipePath(isParallel ? "M343 44 V178" : "M343 44 V196 H370", "#d97706", true, s === 1)}
+        ${pipePath("M272 202 H448", "#d97706", true, s === 2)}
+        ${pipePath("M494 202 H634", "#d63229", true, s === 3)}
+
+        ${pill(126, 138, "1 PRIMARY AHU")}
+        ${pill(343, 28, isParallel ? "2 PARALLEL PLENUM FAN" : "2 SERIES CONSTANT FAN")}
+        ${pill(334, 322, "3 PLENUM + PRIMARY BLEND")}
+        ${pill(566, 168, "4 REHEAT & ZONE")}
+      `;
+    }
+
+    function renderMiniPanel(lesson) {
+      return `<div class="mini-panel">
+        <div class="mini-title">The four stages</div>
+        <div class="mini-grid">
+          ${lesson.stages.map((st, i) => `
+            <button class="mini-step ${i === activeStage ? "active" : ""}" data-stage="${i}">
+              <div class="swatch" style="border-top-color:${st.color}; border-top-style:${st.dashed ? "dashed" : "solid"};"></div>
+              <span>${st.name}</span>
+              <span style="color:var(--muted);font-weight:400;">${st.sub}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div class="legend">
+          <span>--- Vapor / Air</span>
+          <span>─── Liquid</span>
+          <span style="color:var(--hot);">● Hot</span>
+          <span style="color:var(--cold);">● Cold / Low P</span>
+        </div>
+        <div class="stage-note">${lesson.stages[activeStage].note}</div>
+      </div>`;
+    }
+
+    function renderTabBody() {
+      const lesson = lessons[activeLesson];
+      if (activeTab === "overview") {
+        tabBody.innerHTML = `<p>${lesson.overview}</p>${renderMiniPanel(lesson)}`;
+      } else if (activeTab === "parts") {
+        tabBody.innerHTML = `<ul>${lesson.parts.map((p) => `<li>${p}</li>`).join("")}</ul>${renderMiniPanel(lesson)}`;
+      } else if (activeTab === "steps") {
+        tabBody.innerHTML = `<ol>${lesson.stages.map((st) => `<li><strong>${st.name}:</strong> ${st.note}</li>`).join("")}</ol>${renderMiniPanel(lesson)}`;
+      } else {
+        const isAir = lesson.mode === "air";
+        const factor = isAir ? 1.08 : 500;
+        const unit = isAir ? "CFM" : "GPM";
+        const maxFlow = isAir ? 8000 : 300;
+        const stepFlow = isAir ? 50 : 5;
+        const btu = Math.round(factor * flowVal * dtVal);
+        const fpbToggle = lesson.id === "fpb" ? `
+          <div class="mode-switch">
+            <button id="mode-parallel" class="${fpbMode === "parallel" ? "active" : ""}">Parallel FPB</button>
+            <button id="mode-series" class="${fpbMode === "series" ? "active" : ""}">Series FPB</button>
+          </div>` : "";
+        tabBody.innerHTML = `
+          ${fpbToggle}
+          <div class="control-row">
+            <label><span>Flow (${unit})</span><span>${flowVal} ${unit}</span></label>
+            <input id="flow-slider" type="range" min="${stepFlow}" max="${maxFlow}" step="${stepFlow}" value="${flowVal}" />
+          </div>
+          <div class="control-row">
+            <label><span>Temperature change (ΔT)</span><span>${dtVal} °F</span></label>
+            <input id="dt-slider" type="range" min="2" max="45" step="1" value="${dtVal}" />
+          </div>
+          <div class="readout-box">Q = ${factor} × ${flowVal} ${unit} × ${dtVal} °F = ${btu.toLocaleString()} BTU/hr (${(btu / 12000).toFixed(2)} tons)</div>
+          ${renderMiniPanel(lesson)}
+        `;
+        document.getElementById("flow-slider").oninput = (e) => {
+          flowVal = Number(e.target.value);
+          renderTabBody();
+        };
+        document.getElementById("dt-slider").oninput = (e) => {
+          dtVal = Number(e.target.value);
+          renderTabBody();
+        };
+        const pBtn = document.getElementById("mode-parallel");
+        const sBtn = document.getElementById("mode-series");
+        if (pBtn && sBtn) {
+          pBtn.onclick = () => { fpbMode = "parallel"; renderAll(); };
+          sBtn.onclick = () => { fpbMode = "series"; renderAll(); };
+        }
+      }
+
+      tabBody.querySelectorAll("[data-stage]").forEach((btn) => {
+        btn.onclick = () => {
+          activeStage = Number(btn.dataset.stage);
+          renderAll();
+        };
+      });
+    }
+
+    function renderStrip() {
+      stripEl.innerHTML = lessons.map((l, idx) => `
+        <button class="lesson-card ${idx === activeLesson ? "active" : ""}" data-lesson="${idx}">
+          <span class="lesson-num">${idx + 1}</span>
+          <span class="lesson-name">${l.title}</span>
+          <span class="lesson-meta">${l.partsCount}</span>
+        </button>
+      `).join("");
+
+      stripEl.querySelectorAll("[data-lesson]").forEach((btn) => {
+        btn.onclick = () => selectLesson(Number(btn.dataset.lesson));
+      });
+    }
+
+    function selectLesson(idx) {
+      activeLesson = (idx + lessons.length) % lessons.length;
+      activeStage = 0;
+      flowVal = lessons[activeLesson].defaults.flow;
+      dtVal = lessons[activeLesson].defaults.dt;
+      location.hash = String(activeLesson + 1);
+      renderAll();
+    }
+
+    function renderAll() {
+      counterEl.textContent = `HVAC SYSTEMS > LESSON ${activeLesson + 1} OF ${lessons.length}`;
+      renderStageSVG();
+      renderTabBody();
+      renderStrip();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        renderTabBody();
+      };
+    });
+
+    document.getElementById("prev-lesson").onclick = () => selectLesson(activeLesson - 1);
+    document.getElementById("next-lesson").onclick = () => selectLesson(activeLesson + 1);
+    document.getElementById("zoom-in").onclick = () => {
+      zoom = Math.min(1.6, +(zoom + 0.15).toFixed(2));
+      svgEl.style.transform = `scale(${zoom})`;
+    };
+    document.getElementById("zoom-out").onclick = () => {
+      zoom = Math.max(0.75, +(zoom - 0.15).toFixed(2));
+      svgEl.style.transform = `scale(${zoom})`;
+    };
+    document.getElementById("zoom-reset").onclick = () => {
+      zoom = 1;
+      svgEl.style.transform = "scale(1)";
+    };
+    playBtn.onclick = () => {
+      playing = !playing;
+      playBtn.textContent = playing ? "II" : "▶";
+    };
+
+    setInterval(() => {
+      if (!playing) return;
+      activeStage = (activeStage + 1) % 4;
+      renderStageSVG();
+      renderTabBody();
+    }, 2400);
+
+    renderAll();
+  </script>
+</body>
+</html>
